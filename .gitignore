@@ -1,0 +1,13 @@
+out/
+cache/
+broadcast/
+
+# secrets and local env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# editor / OS
+.DS_Store

@@ -1,0 +1,45 @@
+{
+  "toolchain": {
+    "solc": "0.8.24",
+    "evm": "cancun",
+    "via_ir": true,
+    "optimizer": true,
+    "optimizer_runs": 200,
+    "foundry": "v1.10.1",
+    "foundry_commit": "7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378",
+    "forge_std": "v1.17.0",
+    "forge_std_commit": "f3dae6e6ee381f25eb6a246f7da9b85c91a68219",
+    "openzeppelin": "v5.6.0",
+    "openzeppelin_commit": "56a3de2cea907c9a500d32e70c275f68393b7ba6"
+  },
+  "creation": {
+    "FxTimelock": "0xe881034d45557460f4652f36302d6dc81e69e5d3660dc56437a38f78e1baeee0",
+    "DelegateRegistry": "0xf1f4cde65b07e9e9fc303e9b5f08715f8eefcc2e5dcc47fcc6e9553ba7e1c292",
+    "FeeManager": "0x3af315b0a1f58907fc133b659f4e475ae140aef40271f199df3cbbb13279bab0",
+    "PositionStorage": "0x56773ee286b83495142be3952618076bb02d9a8b442e7d9a97adec507510d932",
+    "Vault": "0x56aa61856694800371cb76e1c28673072439755834f8d41cf68ebb8b64ada5b3",
+    "PerpEngine": "0x019c68f2defc10f81505820250b6f8f92f02a16890206a52d34f85c997a16256",
+    "PerpTradeModule": "0x53e82bab9051a3f06afbbdd5b9c4ae193d69aaddf97dff2450829439f1f1ecce",
+    "StorkPublisher": "0x8a1d998aac60737be4d4e8e6aead03ceda4cf1686ef7ea3df93c8406b08a6f21",
+    "Deployer": "0x6ad8a365871c5dc72ba8255a662e73028cb36f76543f17b3ae9c3e42b5f85261"
+  },
+  "runtime": {
+    "FxTimelock": "0xfbee475b37bc99533e44d4e7b1851573afc67910eae3ffd96a262e84a26e3eb8",
+    "DelegateRegistry": "0xd7f4560bddd1b71b182ab26b80be0273bc8acea60fb0b6262e8cf41427ef488f",
+    "FeeManager": "0xd74d08d7c8b8930ad1033eae64d6f0da0ed243d1de397b63ca8a529f557c0d0d",
+    "PositionStorage": "0xb65e2b588a968d75b96a0573759790a8f80d1ee5f014b86d015b3260f7aa36de",
+    "Vault": "0xe49b16c7ab815c6a7f4534e5adf7a029b3a703485389d6813e10c7cd25b759da",
+    "PerpEngine": "0x1fbb6252dc21468acd3c92050d40090b36a1202d3ca9eff2624c65e19539fb32",
+    "PerpTradeModule": "0x787370a6cc1b76b660fee0f9f2b24b7cde7db860044ebf530a500dab0cd5c5db",
+    "StorkPublisher": "0xb3e770350663213d65bf2ec5f7e299e317dc67b8a64370c37d9d01f56ca8b48b",
+    "Deployer": "0xa7dcb1a6e51dfc87effcaa41eac824841bdd7faebd22de54d73c1dcc430ab476"
+  },
+  "immutable_runtime": [
+    "FxTimelock",
+    "Vault",
+    "PerpEngine",
+    "PerpTradeModule",
+    "StorkPublisher"
+  ],
+  "note": "creation is keccak256 of the code passed to Deployer. runtime is keccak256 of the compiler deployed bytecode, with immutables still zero. extcodehash matches runtime only when the contract has no immutables. script/verify-deployed.py zeros immutable slots before comparing."
+}

@@ -1,0 +1,60 @@
+{
+  "note": "Public signed Stork updates captured 23 Nov 2026. Not secrets. The msg_hash is keccak256(abi.encodePacked(public_key, encoded_asset_id, timestamp, int256(price), publisher_merkle_root, bytes32(checksum))).",
+  "calculation_alg_checksum": "9be7e9f9ed459417d96112a7467bd0b27575a2c7847195c68f805b70ce1795ba",
+  "updates": [
+    {
+      "asset": "BTCUSD",
+      "pair": "BTC/USD",
+      "public_key": "0x0bb53E0d5E89778DCD13C2720667D292368dD053",
+      "encoded_asset_id": "0x7404e3d104ea7841c3d9e6fd20adfe99b4ad586bc08d8f3bd3afef894cf184de",
+      "price": "61308628540874997000000",
+      "timestamped_signature": {
+        "signature": {
+          "r": "0x755fe1766fe310ffd3dfad62e8136105a814499589126708f917eee6da691d0f",
+          "s": "0x55b58a1368a8c9d79c260fd983ca9b7c38f8b87aced5368907444d0acafee200",
+          "v": "0x1b"
+        },
+        "timestamp": "1795459565728847255",
+        "msg_hash": "0x128c6b688194bbe4ac1f4cbc6710d89e39441c407a953b0f9f8f2f6eec160e70"
+      },
+      "publisher_merkle_root": "0xf9619399494800c6dcdf6ddfdff5de60a891cf484efbc1cf27a392741b6b2cfb",
+      "calculation_alg": { "type": "median", "version": "v1", "checksum": "9be7e9f9ed459417d96112a7467bd0b27575a2c7847195c68f805b70ce1795ba" }
+    },
+    {
+      "asset": "EURUSD",
+      "pair": "EUR/USD",
+      "public_key": "0x0bb53E0d5E89778DCD13C2720667D292368dD053",
+      "encoded_asset_id": "0x0730076c3c0f5da594eb635c5d5a22116233bdb2a9c2977279cc348b8b8ce917",
+      "price": "1088959999999000000",
+      "timestamped_signature": {
+        "signature": {
+          "r": "0x00522b46a579c73900fb936f129c064362a02525e012de19ffb2061d4fdefca7",
+          "s": "0x2ed55b9c6fa35038cea45fe51156e561445550548042228ee3ba17ff1df8609a",
+          "v": "0x1c"
+        },
+        "timestamp": "1795459565614527183",
+        "msg_hash": "0x8dfc960ad2aabb4a27ce9f0f756cc773b36abbae291eb60fda7614d28fdeb1db"
+      },
+      "publisher_merkle_root": "0x5308c76e853ebd1bd58d239b77b6f91eb9175a5b5d9c8e4fd4d64f22b5366b3f",
+      "calculation_alg": { "type": "median", "version": "v1", "checksum": "9be7e9f9ed459417d96112a7467bd0b27575a2c7847195c68f805b70ce1795ba" }
+    },
+    {
+      "asset": "NVDA_247_STORK",
+      "pair": "NVDA/USD",
+      "public_key": "0x0bb53E0d5E89778DCD13C2720667D292368dD053",
+      "encoded_asset_id": "0x330dedadc778267efdf9369690c6589819b18bc9453f48a8dd39bb471b43f707",
+      "price": "164211000000000000000",
+      "timestamped_signature": {
+        "signature": {
+          "r": "0x5a3a8a2d71307fa04cdfef6640e6e9b7f663747ba6fc24de788e522463a97ea0",
+          "s": "0x4cdc235f204122f45bb271f8a4f63e773dd9ec7aeef35bac33b8d23fc6ddf414",
+          "v": "0x1b"
+        },
+        "timestamp": "1795459565682038446",
+        "msg_hash": "0x908fcf5ff7b8be3132c0fb9c83b1b53e1df8fc857bc0fe1c7a9fe46bad3179ce"
+      },
+      "publisher_merkle_root": "0xd09c32112fb37fd8ced80e13b74f58e6e9cfcac774bb8d7efe559c17b36fa4d5",
+      "calculation_alg": { "type": "median", "version": "v1", "checksum": "9be7e9f9ed459417d96112a7467bd0b27575a2c7847195c68f805b70ce1795ba" }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+# Pinned build: solc 0.8.24, via IR, optimizer 200, Cancun.
+# Foundry v1.10.1 (7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378).
+# forge-std v1.17.0 (f3dae6e6ee381f25eb6a246f7da9b85c91a68219) via foundry.lock.
+# OpenZeppelin v5.6.0 (56a3de2cea907c9a500d32e70c275f68393b7ba6); see docs/audit/OZ_MODIFICATIONS.md.
+[profile.default]
+src = "src"
+test = "test"
+solc = "0.8.24"
+via_ir = true
+optimizer = true
+optimizer_runs = 200
+evm_version = "cancun"
+fuzz = { runs = 128 }
+remappings = [
+  "forge-std/=lib/forge-std/src/",
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+]
+fs_permissions = [
+  { access = "read", path = "./deploy" },
+]
+
+[invariant]
+runs = 20
+depth = 12
+fail_on_revert = false
+
+# CI runs this on every pull request and on the weekly schedule.
+# FOUNDRY_PROFILE=deep forge test
+[profile.deep]
+fuzz = { runs = 10000 }
+
+[profile.deep.invariant]
+runs = 256
+depth = 100
+fail_on_revert = false

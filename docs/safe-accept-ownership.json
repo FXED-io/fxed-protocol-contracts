@@ -1,0 +1,25 @@
+{
+  "version": "1.0",
+  "chainId": "42161",
+  "meta": {
+    "name": "Obsolete — the timelock accepts ownership during deploy",
+    "description": "Do not import this batch for the fresh deploy. DeployFresh transfers ownership to FxTimelock and the timelock accepts in the same transaction. The Safe schedules later owner calls through contracts/docs/safe-timelock.json. This file remains only so an old link still explains acceptOwnership (0x79ba5097) and acceptOwner (0xebbc4965).",
+    "placeholderSafe": "0x1111111111111111111111111111111111111111",
+    "placeholders": {
+      "vault": "0x1000000000000000000000000000000000000001",
+      "positionStorage": "0x1000000000000000000000000000000000000002",
+      "feeManager": "0x1000000000000000000000000000000000000003",
+      "oracle": "0x1000000000000000000000000000000000000004",
+      "perpEngine": "0x1000000000000000000000000000000000000005",
+      "storkPublisher": "0x1000000000000000000000000000000000000006"
+    }
+  },
+  "transactions": [
+    {"to": "0x1000000000000000000000000000000000000001", "value": "0", "data": "0x79ba5097", "contractMethod": {"name": "acceptOwnership", "inputs": []}, "contractInputsValues": {}},
+    {"to": "0x1000000000000000000000000000000000000003", "value": "0", "data": "0x79ba5097", "contractMethod": {"name": "acceptOwnership", "inputs": []}, "contractInputsValues": {}},
+    {"to": "0x1000000000000000000000000000000000000004", "value": "0", "data": "0x79ba5097", "contractMethod": {"name": "acceptOwnership", "inputs": []}, "contractInputsValues": {}},
+    {"to": "0x1000000000000000000000000000000000000005", "value": "0", "data": "0x79ba5097", "contractMethod": {"name": "acceptOwnership", "inputs": []}, "contractInputsValues": {}},
+    {"to": "0x1000000000000000000000000000000000000006", "value": "0", "data": "0x79ba5097", "contractMethod": {"name": "acceptOwnership", "inputs": []}, "contractInputsValues": {}},
+    {"to": "0x1000000000000000000000000000000000000002", "value": "0", "data": "0xebbc4965", "contractMethod": {"name": "acceptOwner", "inputs": []}, "contractInputsValues": {}}
+  ]
+}

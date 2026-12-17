@@ -1,0 +1,36 @@
+{
+  "version": "1.0",
+  "chainId": "42161",
+  "meta": {
+    "name": "FXED timelock — schedule, wait, execute, or cancel",
+    "description": "The Safe is the timelock's only proposer, canceller, and executor. Replace `to` with the FxTimelock address from the deploy log. Replace the inner `target` and `data` with the owner call. Wait minDelay (default 24h) between schedule and execute. Cancel uses the operation id returned by schedule. The id is keccak256(abi.encode(target, value, data, predecessor, salt)).",
+    "timelockPlaceholder": "0x1000000000000000000000000000000000000007",
+    "cancel": "cancel(bytes32 id). The Safe sends it to the timelock before execute. A cancelled id can be scheduled again with a new salt."
+  },
+  "transactions": [
+    {
+      "to": "0x1000000000000000000000000000000000000007",
+      "value": "0",
+      "data": null,
+      "contractMethod": {
+        "name": "schedule",
+        "inputs": [
+          { "name": "target", "type": "address" },
+          { "name": "value", "type": "uint256" },
+          { "name": "data", "type": "bytes" },
+          { "name": "predecessor", "type": "bytes32" },
+          { "name": "salt", "type": "bytes32" },
+          { "name": "delay", "type": "uint256" }
+        ]
+      },
+      "contractInputsValues": {
+        "target": "0x1000000000000000000000000000000000000005",
+        "value": "0",
+        "data": "0x",
+        "predecessor": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "salt": "0x0000000000000000000000000000000000000000000000000000000000000001",
+        "delay": "86400"
+      }
+    }
+  ]
+}

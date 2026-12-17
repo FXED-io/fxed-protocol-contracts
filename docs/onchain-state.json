@@ -1,0 +1,182 @@
+{
+  "status": "deprecated",
+  "note": "Snapshot of the previous deployment read on 2026-11-23. Not the live contracts. 0x562C989f563c4D1F9Ade341dC1a0E249F06B5F3e is not the current owner. Live map: contracts/deployments/arbitrum-one.json.",
+  "rpc": "https://arb1.arbitrum.io/rpc",
+  "readAt": "2026-11-23T18:27:27.787Z",
+  "engine": "0x793d062b53331Fa02A2397b1E72e3D7e8Bb77aA0",
+  "stork": "0xacC0a0cF13571d30B4b8637996F5D6D774d4fd62",
+  "owner": "0x562C989f563c4D1F9Ade341dC1a0E249F06B5F3e",
+  "operator": "0x47D96dDd277c11401def2C2408F9F2a9231B93c3",
+  "vault": "0xf01737A20468b8e05990dCC1CfCF16AE3efa2979",
+  "oracle": "0x98b18259D37bDC6Af63e82287B0299131498d814",
+  "posStorage": "0x84e8a3Db7ff8A4a5A4f8CfC142b203EA62180F35",
+  "feeManager": "0x02F49ca022fC6B6b945540a7B5f5124C28647eCe",
+  "minMargin": "10000000",
+  "maxLeverage": "200",
+  "liquidationThresholdBps": "1500",
+  "feeBps": "10",
+  "protocolShareBps": "3000",
+  "vaultState": {
+    "owner": "0x562C989f563c4D1F9Ade341dC1a0E249F06B5F3e",
+    "perpEngine": "0x793d062b53331Fa02A2397b1E72e3D7e8Bb77aA0",
+    "paused": false,
+    "totalAssets": "3329087",
+    "totalSupply": "3142819",
+    "totalMarginLiability": "858177"
+  },
+  "pairs": [
+    {
+      "sym": "EUR/USD",
+      "cap": 200,
+      "id": "0x4555522f55534400000000000000000000000000000000000000000000000000",
+      "valid": true,
+      "longOI": "215",
+      "shortOI": "132"
+    },
+    {
+      "sym": "GBP/USD",
+      "cap": 200,
+      "id": "0x4742502f55534400000000000000000000000000000000000000000000000000",
+      "valid": true,
+      "longOI": "0",
+      "shortOI": "0"
+    },
+    {
+      "sym": "USD/JPY",
+      "cap": 200,
+      "id": "0x5553442f4a505900000000000000000000000000000000000000000000000000",
+      "valid": true,
+      "longOI": "14328",
+      "shortOI": "19079"
+    },
+    {
+      "sym": "USD/CHF",
+      "cap": 200,
+      "id": "0x5553442f43484600000000000000000000000000000000000000000000000000",
+      "valid": true,
+      "longOI": "0",
+      "shortOI": "0"
+    },
+    {
+      "sym": "AUD/USD",
+      "cap": 200,
+      "id": "0x4155442f55534400000000000000000000000000000000000000000000000000",
+      "valid": true,
+      "longOI": "0",
+      "shortOI": "0"
+    },
+    {
+      "sym": "USD/CAD",
+      "cap": 200,
+      "id": "0x5553442f43414400000000000000000000000000000000000000000000000000",
+      "valid": true,
+      "longOI": "0",
+      "shortOI": "0"
+    },
+    {
+      "sym": "NZD/USD",
+      "cap": 200,
+      "id": "0x4e5a442f55534400000000000000000000000000000000000000000000000000",
+      "valid": true,
+      "longOI": "0",
+      "shortOI": "0"
+    },
+    {
+      "sym": "XAU/USD",
+      "cap": 200,
+      "id": "0x5841552f55534400000000000000000000000000000000000000000000000000",
+      "valid": false,
+      "longOI": "0",
+      "shortOI": "0"
+    },
+    {
+      "sym": "XAG/USD",
+      "cap": 200,
+      "id": "0x5841472f55534400000000000000000000000000000000000000000000000000",
+      "valid": false,
+      "longOI": "0",
+      "shortOI": "0"
+    },
+    {
+      "sym": "BTC/USD",
+      "cap": 50,
+      "id": "0x4254432f55534400000000000000000000000000000000000000000000000000",
+      "valid": true,
+      "longOI": "0",
+      "shortOI": "3392241"
+    },
+    {
+      "sym": "ETH/USD",
+      "cap": 50,
+      "id": "0x4554482f55534400000000000000000000000000000000000000000000000000",
+      "valid": true,
+      "longOI": "0",
+      "shortOI": "0"
+    },
+    {
+      "sym": "NVDA/USD",
+      "cap": 20,
+      "id": "0x4e5644412f555344000000000000000000000000000000000000000000000000",
+      "valid": false,
+      "longOI": "0",
+      "shortOI": "0"
+    },
+    {
+      "sym": "TSLA/USD",
+      "cap": 20,
+      "id": "0x54534c412f555344000000000000000000000000000000000000000000000000",
+      "valid": false,
+      "longOI": "0",
+      "shortOI": "0"
+    },
+    {
+      "sym": "AAPL/USD",
+      "cap": 20,
+      "id": "0x4141504c2f555344000000000000000000000000000000000000000000000000",
+      "valid": false,
+      "longOI": "0",
+      "shortOI": "0"
+    },
+    {
+      "sym": "SPY/USD",
+      "cap": 20,
+      "id": "0x5350592f55534400000000000000000000000000000000000000000000000000",
+      "valid": false,
+      "longOI": "0",
+      "shortOI": "0"
+    },
+    {
+      "sym": "QQQ/USD",
+      "cap": 20,
+      "id": "0x5151512f55534400000000000000000000000000000000000000000000000000",
+      "valid": false,
+      "longOI": "0",
+      "shortOI": "0"
+    },
+    {
+      "sym": "COIN/USD",
+      "cap": 20,
+      "id": "0x434f494e2f555344000000000000000000000000000000000000000000000000",
+      "valid": false,
+      "longOI": "0",
+      "shortOI": "0"
+    },
+    {
+      "sym": "SPCX/USD",
+      "cap": 20,
+      "id": "0x535043582f555344000000000000000000000000000000000000000000000000",
+      "valid": false,
+      "longOI": "0",
+      "shortOI": "0"
+    },
+    {
+      "sym": "ANT/USD",
+      "cap": 20,
+      "id": "0x414e542f55534400000000000000000000000000000000000000000000000000",
+      "valid": false,
+      "longOI": "0",
+      "shortOI": "0"
+    }
+  ],
+  "note": "Open positions are stored per trader in PositionStorage and are not enumerable from a single call. Open interest above is the engine counter, in USDC 6-decimal notional."
+}

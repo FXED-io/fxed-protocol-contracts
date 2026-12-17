@@ -1,0 +1,42 @@
+{
+  "Deployer": "0xb00204A911eCb94A052738C93810bf9CC440499C",
+  "roles": {
+    "launcher": "0x1f147ae48fb836faD702ac7AaDa3431a5F091E9d",
+    "safe": "0xE8a7072397d8877511343B5AF17199dc266501Fa",
+    "guardian": "0x2d629dF1882893DB9138D7F426b52fEB9c7b95C6"
+  },
+  "FxTimelock": [
+    "0x3E3541960318120fB15E4BE508265b2E7e7B347a",
+    "0x69A25D53f91179B46f3d8Ba530be2d0B155028e6"
+  ],
+  "Vault": "0x8C5625cD464bb717445b817Aba462607D002223e",
+  "PerpEngine": "0x42E7a86583040629C733472d202a6b64b2685E03",
+  "PerpTradeModule": "0x4A98785d03Fc03e198B170db6fa1853b834813Bf",
+  "PositionStorage": "0xbbBB94305C3AB5de04f0C5f306eb5D53cB49228F",
+  "FeeManager": "0x9c0BDeEB512F390274dbB46504417D3aEc57Ab53",
+  "StorkPublisher": "0x8776F2caEADd0F86A8bEDA6c0A3721e2a54aE0ba",
+  "DelegateRegistry": "0xb543c472788c8aa34080F37895fE20594955E183",
+  "meta": {
+    "chainId": 42161,
+    "network": "arbitrum-one",
+    "commit": "571d142908783326925227a2ec8f38e392147ea8",
+    "deployDate": "2026-12-08",
+    "verifiedBy": "contracts/script/verify-deployed.py",
+    "quoteToken": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+    "stork": "0xacC0a0cF13571d30B4b8637996F5D6D774d4fd62",
+    "operator": "0xdAE6bDb270f1dFff2AfF0Fa46D5112670BB0B9BB",
+    "keeper": "0x1571a3F9a0FC09cdfb326db42df1C6d89F37194f",
+    "transactions": {
+      "newDeployer": "0x58089568d84fd75ee02002f99a3bcf54058543dfc9cdec7004c94baaf559ecc8",
+      "begin": "0x33d02b5bba82dc760d1cd51771a8931166fda70d340574ccbace6ddc75860927",
+      "finish": "0xf71ae3e26005b3838b5fe20dc9b50b30a54def1d2b766394072f91678c5a574f"
+    },
+    "blocks": {
+      "newDeployer": 531387993,
+      "begin": 531390006,
+      "finish": 531390139
+    },
+    "indexerStartBlock": 531390006,
+    "note": "roles.launcher is the gas EOA that sent the three deploy transactions. It is not an owner. FxTimelock[0] is the 3-day owner timelock. FxTimelock[1] is the 14-day critical timelock. Pass this file to contracts/script/verify-deployed.py. The script ignores meta."
+  }
+}
