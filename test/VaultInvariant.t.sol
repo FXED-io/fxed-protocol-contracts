@@ -130,6 +130,10 @@ contract VaultInvariant is Test {
     function invariant_guardianCannotUnpause() public view {
         assertFalse(handler.guardianUnpaused());
     }
+
+    function invariant_openSlotsMatchTheBook() public view {
+        assertTrue(handler.slotsMatchBook());
+    }
 }
 
 contract InvHandler is Test {
@@ -394,6 +398,32 @@ contract InvHandler is Test {
         sum = usdc.balanceOf(address(vault)) + usdc.balanceOf(lp) + usdc.balanceOf(safe) + usdc.balanceOf(guardian)
             + usdc.balanceOf(address(this));
         for (uint256 i = 0; i < 4; i++) sum += usdc.balanceOf(traders[i]);
+    }
+
+    function slotsMatchBook() external view returns (bool) {
+        bytes32[4] memory ids;
+        uint256 n;
+        for (uint256 i = 0; i < 8; i++) {
+            if (!slots[i].open) continue;
+            bool seen;
+            for (uint256 j = 0; j < n; j++) {
+                if (ids[j] == slots[i].pair) seen = true;
+            }
+            if (!seen) ids[n++] = slots[i].pair;
+        }
+        for (uint256 p = 0; p < n; p++) {
+            uint256 longSize;
+            uint256 shortSize;
+            for (uint256 i = 0; i < 8; i++) {
+                if (!slots[i].open || slots[i].pair != ids[p]) continue;
+                (uint256 size,,,,,,) = engine.posStorage().getPosition(slots[i].trader, slots[i].pair, slots[i].isLong);
+                if (slots[i].isLong) longSize += size;
+                else shortSize += size;
+            }
+            (uint256 bLong, uint256 bShort,,,,,,,,,) = engine.book(ids[p]);
+            if (bLong != longSize || bShort != shortSize) return false;
+        }
+        return true;
     }
 
     function _liveRedeems() internal view returns (uint256 owed) {

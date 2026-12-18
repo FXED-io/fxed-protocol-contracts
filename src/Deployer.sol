@@ -360,9 +360,11 @@ contract Deployer {
             d.engine.setPairLeverageCap(markets[i].pair, markets[i].cap);
             d.engine.setStorkFeed(markets[i].pair, markets[i].storkId);
             d.engine.setPairRisk(markets[i].pair, 25_000_000e6, 25_000_000e6, 25_000_000e6, 0);
-            // FX and metals move less than crypto and equities, and they allow 200x, so the
-            // instant jump is 2%. The other classes use the 5% global step.
-            uint256 jumpBps = markets[i].cap == OfficialLeverage.FX_METALS ? 200 : 500;
+            // One step must stay inside the distance to liquidation at the class max leverage
+            // (15% maintenance: about 42 bps at 200x, 170 bps at 50x, 425 bps at 20x).
+            uint256 jumpBps = 400;
+            if (markets[i].cap == OfficialLeverage.FX_METALS) jumpBps = 40;
+            else if (markets[i].cap == OfficialLeverage.CRYPTO) jumpBps = 150;
             d.engine.setPairJump(markets[i].pair, jumpBps);
             d.vault.setMarketCap(markets[i].pair, true, MARKET_NET_BPS, MARKET_SIDE_BPS);
         }

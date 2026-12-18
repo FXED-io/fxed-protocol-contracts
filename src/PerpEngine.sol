@@ -232,6 +232,7 @@ contract PerpEngine is PerpEngineStore, IOpenPnlSource {
     function setPair(bytes32 pair, bool v) external onlyOwner {
         validPairs[pair] = v;
         if (v && !pairListed[pair]) {
+            if (pairs.length >= MAX_PAIRS) revert PerpError_ParamOutOfBounds();
             pairListed[pair] = true;
             pairs.push(pair);
         }
@@ -455,7 +456,11 @@ contract PerpEngine is PerpEngineStore, IOpenPnlSource {
     }
 
     function revokeCopy(address follower, uint256 nonce, uint256 deadline, bytes calldata signature) external onlyOperator {
-        _consume(follower, nonce, deadline, _domain(COPY_NAME_HASH), keccak256(abi.encode(REVOKE_TYPE, follower, nonce, deadline)), signature);
+        if (follower == address(0) || block.timestamp > deadline) revert PerpError_Expired();
+        if (copyNonceUsed[follower][nonce]) revert PerpError_NonceUsed();
+        bytes32 structHash = keccak256(abi.encode(REVOKE_TYPE, follower, nonce, deadline));
+        if (!_signed(follower, _digest(_domain(COPY_NAME_HASH), structHash), signature)) revert PerpError_BadSignature();
+        copyNonceUsed[follower][nonce] = true;
         copyRevoked[follower][nonce] = true;
         emit CopyRevoked(follower, nonce);
     }
@@ -600,16 +605,21 @@ contract PerpEngine is PerpEngineStore, IOpenPnlSource {
         if (n == 0) return (0, block.timestamp);
         uint256 oldest = block.timestamp;
         bool any = false;
+        bool disputed = false;
         for (uint256 i = 0; i < n; i++) {
             Book memory b = book[pairs[i]];
             if (b.longSize == 0 && b.shortSize == 0) continue;
             any = true;
-            (uint256 mark, uint256 ts) = _viewMark(pairs[i], b);
+            (uint256 mark, uint256 ts, bool bad) = _viewMark(pairs[i], b);
             if (mark == 0) return (pnl, 0);
-            if (ts < oldest) oldest = ts;
+            if (bad) disputed = true;
+            else if (ts < oldest) oldest = ts;
             pnl += _marketVaultPnl(b, mark);
         }
         if (!any) return (0, block.timestamp);
+        // Sentinel: a live print is outside the circuit breaker. The vault treats this as stale
+        // so nobody mints or exits against the last accepted mark while spot has already moved.
+        if (disputed) return (pnl, type(uint256).max);
         return (pnl, oldest);
     }
 
@@ -629,7 +639,7 @@ contract PerpEngine is PerpEngineStore, IOpenPnlSource {
 
 
 
-    function _viewMark(bytes32 pair, Book memory b) internal view returns (uint256 mark, uint256 ts) {
+    function _viewMark(bytes32 pair, Book memory b) internal view returns (uint256 mark, uint256 ts, bool disputed) {
         bytes32 feed = storkFeedId[pair];
         if (feed != bytes32(0) && address(stork) != address(0)) {
             try stork.getTemporalNumericValueV1(feed) returns (IStork.TemporalNumericValue memory v) {
@@ -639,25 +649,46 @@ contract PerpEngine is PerpEngineStore, IOpenPnlSource {
                     bool fresh = uint256(v.timestampNs) + staleFor * 1_000_000_000 >= nowNs
                         && uint256(v.timestampNs) <= nowNs + maxFutureSkew * 1_000_000_000;
                     if (fresh) {
-                        mark = uint256(uint192(v.quantizedValue)) / 1e10;
-                        // A print outside the circuit breaker does not move NAV. The last accepted mark stands.
-                        if (mark != 0 && _jumpAllows(pair, mark)) return (mark, uint256(v.timestampNs) / 1_000_000_000);
+                        uint256 live = uint256(uint192(v.quantizedValue)) / 1e10;
+                        if (live != 0 && _jumpAllows(pair, live)) {
+                            return (live, uint256(v.timestampNs) / 1_000_000_000, false);
+                        }
+                        // Keep the last accepted mark for the number, but do not call it fresh.
+                        if (live != 0) disputed = true;
                     }
                 }
             } catch {}
         }
-        if (b.mark != 0) return (b.mark, b.markAt);
-        return (0, 0);
+        if (b.mark != 0) return (b.mark, b.markAt, disputed);
+        return (0, 0, disputed);
     }
 
-    /// @dev Vault perspective. Positive when traders lose. Rounded toward -infinity.
+    /// @dev Vault perspective. Positive when traders lose. Each leg is capped at its
+    ///      posted margin (a loss) and at its max payout (a win). The market deficit
+    ///      then reduces what winners will actually be paid. Rounded toward -infinity.
     function _marketVaultPnl(Book memory b, uint256 mark) internal pure returns (int256) {
-        int256 num = int256(b.longQuote) - int256(b.shortQuote);
-        num += int256(mark) * int256(b.shortSize);
-        num -= int256(mark) * int256(b.longSize);
+        int256 trader = _clampLeg(_legTrader(b.longSize, b.longQuote, mark, true), b.longMargin, b.longCap);
+        trader += _clampLeg(_legTrader(b.shortSize, b.shortQuote, mark, false), b.shortMargin, b.shortCap);
+        if (trader > 0 && b.deficit > 0) {
+            uint256 owe = uint256(trader);
+            uint256 cut = b.deficit > owe ? owe : b.deficit;
+            trader -= int256(cut);
+        }
+        return -trader;
+    }
+
+    function _legTrader(uint256 size, uint256 quote, uint256 mark, bool isLong) internal pure returns (int256) {
+        if (size == 0 || mark == 0) return 0;
+        int256 num = isLong ? int256(mark) * int256(size) - int256(quote) : int256(quote) - int256(mark) * int256(size);
         if (num >= 0) return num / 1e6;
         int256 q = num / 1e6;
         if (num % 1e6 != 0) q -= 1;
         return q;
+    }
+
+    function _clampLeg(int256 pnl, uint256 margin, uint256 cap) internal pure returns (int256) {
+        if (pnl > 0) return uint256(pnl) > cap ? int256(cap) : pnl;
+        if (pnl < 0 && uint256(-pnl) > margin) return -int256(margin);
+        return pnl;
     }
 }

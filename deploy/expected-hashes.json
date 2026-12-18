@@ -17,22 +17,22 @@
     "DelegateRegistry": "0xf1f4cde65b07e9e9fc303e9b5f08715f8eefcc2e5dcc47fcc6e9553ba7e1c292",
     "FeeManager": "0x3af315b0a1f58907fc133b659f4e475ae140aef40271f199df3cbbb13279bab0",
     "PositionStorage": "0x56773ee286b83495142be3952618076bb02d9a8b442e7d9a97adec507510d932",
-    "Vault": "0x56aa61856694800371cb76e1c28673072439755834f8d41cf68ebb8b64ada5b3",
-    "PerpEngine": "0x019c68f2defc10f81505820250b6f8f92f02a16890206a52d34f85c997a16256",
-    "PerpTradeModule": "0x53e82bab9051a3f06afbbdd5b9c4ae193d69aaddf97dff2450829439f1f1ecce",
+    "Vault": "0xfdf686e426a99cdec4e8210f6fef84561a093253e509ca4b97e4fdfe8bea95db",
+    "PerpEngine": "0xeeaa2be8d16ce72302e6ae61bae33184a7b2a70f003bed21669ba555789dec99",
+    "PerpTradeModule": "0x3e86dd4e26cf96d5ae0d1ae8ff91a2699d557ec0cc97f5fda2aa9447d465d730",
     "StorkPublisher": "0x8a1d998aac60737be4d4e8e6aead03ceda4cf1686ef7ea3df93c8406b08a6f21",
-    "Deployer": "0x6ad8a365871c5dc72ba8255a662e73028cb36f76543f17b3ae9c3e42b5f85261"
+    "Deployer": "0x9adb9843c1c061d1e3d98505e4456edcce8e41df00454fd130b80c568f82b7bf"
   },
   "runtime": {
     "FxTimelock": "0xfbee475b37bc99533e44d4e7b1851573afc67910eae3ffd96a262e84a26e3eb8",
     "DelegateRegistry": "0xd7f4560bddd1b71b182ab26b80be0273bc8acea60fb0b6262e8cf41427ef488f",
     "FeeManager": "0xd74d08d7c8b8930ad1033eae64d6f0da0ed243d1de397b63ca8a529f557c0d0d",
     "PositionStorage": "0xb65e2b588a968d75b96a0573759790a8f80d1ee5f014b86d015b3260f7aa36de",
-    "Vault": "0xe49b16c7ab815c6a7f4534e5adf7a029b3a703485389d6813e10c7cd25b759da",
-    "PerpEngine": "0x1fbb6252dc21468acd3c92050d40090b36a1202d3ca9eff2624c65e19539fb32",
-    "PerpTradeModule": "0x787370a6cc1b76b660fee0f9f2b24b7cde7db860044ebf530a500dab0cd5c5db",
+    "Vault": "0x823d24500c0a6b8758be35fa8f6a1de423e49a8824c35eb0b1263ad88fefcc71",
+    "PerpEngine": "0x5abdb2cf235858217fb6c71f7c33fd4ecc6bafe0202c0a48c981a29cc446096b",
+    "PerpTradeModule": "0x6ce77e365cc447129f413d7ee763dd31aa9364a43193bf0bbe3069f353fcc116",
     "StorkPublisher": "0xb3e770350663213d65bf2ec5f7e299e317dc67b8a64370c37d9d01f56ca8b48b",
-    "Deployer": "0xa7dcb1a6e51dfc87effcaa41eac824841bdd7faebd22de54d73c1dcc430ab476"
+    "Deployer": "0xf68ca50ba1c612966aa2fec038ed77792e0b227f8c9e89c2d8572a1b9aa535ff"
   },
   "immutable_runtime": [
     "FxTimelock",

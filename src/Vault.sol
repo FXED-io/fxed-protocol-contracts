@@ -243,7 +243,21 @@ contract Vault is ERC4626, Ownable2Step, ReentrancyGuard, Pausable, IVault {
     function totalAssets() public view override(ERC4626, IERC4626) returns (uint256) {
         (int256 pnl, uint8 mode,) = _readPnl();
         if (mode == 2) pnl = 0;
+        else pnl = _clampOpenPnl(pnl);
         return _withPnl(_realizedBase(), pnl);
+    }
+
+    /// Wins cannot mark NAV down by more than the settlement cap. Losses cannot mark it
+    /// up by more than the margin that can actually be collected.
+    function _clampOpenPnl(int256 pnl) internal view returns (int256) {
+        if (pnl > 0) {
+            uint256 cap = totalLockedMargin;
+            if (uint256(pnl) > cap) return int256(cap);
+        } else if (pnl < 0) {
+            uint256 cap = payoutReserve;
+            if (uint256(-pnl) > cap) return -int256(cap);
+        }
+        return pnl;
     }
 
     /// @notice LP cash after margin, protocol fees, insurance, and queued wins. No open PnL.
@@ -294,6 +308,10 @@ contract Vault is ERC4626, Ownable2Step, ReentrancyGuard, Pausable, IVault {
         } catch {
             updatedAt = 0;
         }
+        // The engine reports this when a fresher Stork print sits outside the circuit breaker.
+        // Deposits and exits wait. Falling through to realized-cash pricing would let LPs
+        // exit without the open loss the breaker has not marked yet.
+        if (updatedAt == type(uint256).max) return (pnl, 1, updatedAt);
         if (updatedAt != 0 && updatedAt + maxPnlAge >= block.timestamp) return (pnl, 0, updatedAt);
         if (updatedAt != 0 && updatedAt + staleGrace >= block.timestamp) return (pnl, 1, updatedAt);
         return (pnl, 2, updatedAt);
@@ -345,7 +363,10 @@ contract Vault is ERC4626, Ownable2Step, ReentrancyGuard, Pausable, IVault {
         _requireEntry();
         _requireSolventNav();
         bool first = totalSupply() == 0;
-        lastDepositTime[receiver] = block.timestamp;
+        // A third party the LP has approved must not be able to push the lock forward.
+        if (caller == receiver || lastDepositTime[receiver] == 0) {
+            lastDepositTime[receiver] = block.timestamp;
+        }
         super._deposit(caller, receiver, assets, shares);
         if (first) {
             _mint(DEAD, DEAD_SHARES);
@@ -553,7 +574,10 @@ contract Vault is ERC4626, Ownable2Step, ReentrancyGuard, Pausable, IVault {
     ///      `amount` must already sit in unreserved cash.
     function accrueInsurance(address user, uint256 amount) external onlyEngine nonReentrant {
         if (amount == 0) return;
-        if (amount > _unreservedCash()) revert InsufficientLiquidity();
+        uint256 room = _unreservedCash();
+        // A just-liquidatable position must still close when LP cash is already gone.
+        if (amount > room) amount = room;
+        if (amount == 0) return;
         insuranceBalance += amount;
         emit InsurancePenalty(user, amount);
     }
@@ -718,9 +742,8 @@ contract Vault is ERC4626, Ownable2Step, ReentrancyGuard, Pausable, IVault {
             totalMarginLiability -= releaseLocked;
             equity = releaseLocked;
         } else {
-            equity = m.available;
-            m.available = 0;
-            totalMarginLiability -= equity;
+            // Cross margin is not implemented. Release of zero used to seize all free margin.
+            revert InvalidParam();
         }
 
         if (pnl > 0) {
@@ -778,9 +801,10 @@ contract Vault is ERC4626, Ownable2Step, ReentrancyGuard, Pausable, IVault {
         uint256 nav = totalAssets();
         uint256 newGross = totalGrossOI + newLong + newShort - oldLong - oldShort;
         if (newNet > oldNet && newNet * BPS > nav * c.maxNetBps) return false;
-        uint256 side = newLong > newShort ? newLong : newShort;
-        uint256 oldSide = oldLong > oldShort ? oldLong : oldShort;
-        if (side > oldSide && side * BPS > nav * c.maxSideBps) return false;
+        // Each side that grows is capped on its own. Gating only the larger side let the
+        // smaller side climb past maxSideBps whenever the other side was already over the cap.
+        if (newLong > oldLong && newLong * BPS > nav * c.maxSideBps) return false;
+        if (newShort > oldShort && newShort * BPS > nav * c.maxSideBps) return false;
         if (newGross > totalGrossOI && newGross * BPS > nav * maxGrossBps) return false;
         return true;
     }
