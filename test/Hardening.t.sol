@@ -74,7 +74,7 @@ contract HardeningTest is Test {
         assertEq(d.criticalTimelock.minDelay(), 14 days);
         assertEq(d.timelock.minDelay(), 3 days);
         assertEq(d.store.owner(), address(d.criticalTimelock));
-        assertEq(d.engine.pairJumpBps(eur), 200);
+        assertEq(d.engine.pairJumpBps(eur), 40);
         assertEq(d.engine.maxJumpBps(), 500);
         assertEq(d.engine.jumpWindow(), 10 minutes);
         assertLt(d.vault.MAX_LOCK() + d.vault.QUEUE_DELAY_HIGH() + 1 days, 14 days);
@@ -178,7 +178,7 @@ contract HardeningTest is Test {
         d.engine.setJumpBound(1_001, 10 minutes);
         vm.prank(address(d.criticalTimelock));
         vm.expectRevert(PerpError_ParamOutOfBounds.selector);
-        d.engine.setJumpBound(49, 10 minutes);
+        d.engine.setJumpBound(19, 10 minutes);
         vm.prank(address(d.criticalTimelock));
         vm.expectRevert(PerpError_ParamOutOfBounds.selector);
         d.engine.setJumpBound(500, 1 minutes);
@@ -187,13 +187,13 @@ contract HardeningTest is Test {
     function test_jumpBandRejectsASameBlockWalkAndAllowsALaterGap() public {
         _open();
         uint256 mid = uint256(uint192(P0)) / 1e10;
-        uint256 inside = mid + (mid * 150) / 10_000;
+        uint256 inside = mid + (mid * 20) / 10_000;
         stork.set(eurId, int192(uint192(inside)) * 1e10);
         d.engine.refreshMark(eur);
         (uint128 anchor,) = d.engine.jumpAnchor(eur);
         assertEq(anchor, uint128(mid), "a print inside the window does not move the anchor");
 
-        uint256 walked = mid + (mid * 350) / 10_000;
+        uint256 walked = mid + (mid * 80) / 10_000;
         stork.set(eurId, int192(uint192(walked)) * 1e10);
         vm.expectRevert(PerpError_PriceJump.selector);
         d.engine.refreshMark(eur);

@@ -41,6 +41,7 @@ contract DelegateRegistryTest is Test {
         registry.setEngine(address(engine));
         engine.setDelegateRegistry(address(registry));
         engine.setPair(pair, true);
+        engine.setJumpBound(40, 10 minutes);
         engine.setPairLeverageCap(pair, 200);
         engine.setStorkFeed(pair, bytes32("EURUSD"));
         vault.credit(owner, 5_000e6);

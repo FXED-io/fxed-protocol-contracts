@@ -359,8 +359,10 @@ contract FreshDeployTest is Test {
         int192 openPx,
         int192 closePx
     ) internal {
+        uint256 mark = uint256(uint192(closePx)) / 1e10;
+        uint256 wait = d.engine.jumpDelay(m.pair, mark);
+        if (wait != 0 && wait != type(uint256).max) vm.warp(block.timestamp + wait);
         stork.set(m.storkId, closePx);
-        uint256 closePrice = _px(m.storkId);
         PerpEngine.Trade memory t = _order(m.pair, margin, lev, true, 10_000);
         bytes memory sig = _sign(d, t);
         vm.prank(operator);

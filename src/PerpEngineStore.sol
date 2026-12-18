@@ -177,6 +177,12 @@ abstract contract PerpEngineStore is Ownable2Step, ReentrancyGuard {
         uint256 shortQuote;
         uint256 mark;
         uint64 markAt;
+        uint256 longMargin;
+        uint256 shortMargin;
+        uint256 longCap;
+        uint256 shortCap;
+        /// Unpaid loser shortfall on this market. Later winner PnL is reduced by it.
+        uint256 deficit;
     }
 
     mapping(bytes32 => Book) public book;
@@ -248,12 +254,19 @@ abstract contract PerpEngineStore is Ownable2Step, ReentrancyGuard {
 
     mapping(bytes32 => CopyUse) public copyUse;
     mapping(address => mapping(bytes32 => mapping(bool => bytes32))) public positionCopy;
+    /// Copy revoke nonces. Separate from trade `nonceUsed` so a trade cannot block a revoke.
+    mapping(address => mapping(uint256 => bool)) public copyNonceUsed;
 
     bytes32 internal constant DOMAIN_TYPE = keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)");
     bytes32 internal constant TRADE_TYPE = keccak256("Trade(address trader,bytes32 pair,uint256 margin,uint256 leverage,bool isLong,bool isClose,uint256 fractionBps,uint256 takeProfit,uint256 stopLoss,uint256 nonce,uint256 deadline,uint256 acceptablePrice,uint256 issuedAt)");
     /// Open markup. 10 = 0.10% worse than the verified Stork mid. Closes and liquidations use the mid.
     uint256 public constant OPEN_SPREAD_BPS = 10;
-    uint256 public constant MIN_JUMP_BPS = 50;
+    /// @notice `vaultOpenPnl` walks every listed pair and calls Stork. Past this, the loop can
+    ///         exceed the block gas limit and freeze NAV.
+    uint256 public constant MAX_PAIRS = 32;
+    /// 200x at the 15% maintenance threshold needs a step under 42 bps. The floor stays
+    /// above zero so a market cannot disable the breaker.
+    uint256 public constant MIN_JUMP_BPS = 20;
     uint256 public constant MAX_JUMP_BPS = 1_000;
     /// @notice Overflow guard on one update. 100x the anchor. A real gap reaches it by waiting
     ///         one `jumpWindow` per step, or by calling `rollJumpAnchor` once per window.

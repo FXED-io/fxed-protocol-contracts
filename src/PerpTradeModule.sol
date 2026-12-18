@@ -83,6 +83,9 @@ contract PerpTradeModule is PerpEngineStore {
             if (order.takeProfit != 0 || order.stopLoss != 0) {
                 riskLevels[trader][pair][isLong] = RiskLevel(order.takeProfit, order.stopLoss);
                 emit RiskSet(trader, pair, isLong, order.takeProfit, order.stopLoss);
+            } else {
+                // A new position does not inherit a stop signed for a position that already closed.
+                delete riskLevels[trader][pair][isLong];
             }
         } else if (oldIsLong == isLong) {
             _increasePosition(
@@ -101,6 +104,8 @@ contract PerpTradeModule is PerpEngineStore {
         uint256 timestamp,
         bool isCross
     ) internal {
+        (,,,,, bool exists,) = posStorage.getPosition(trader, pair, isLong);
+        if (exists) revert PerpError_Invalid();
         _requireLeverage(pair, leverage);
         if (margin < minMargin) revert PerpError_InsufficientMargin();
 
@@ -110,13 +115,9 @@ contract PerpTradeModule is PerpEngineStore {
         uint256 maxPay = _quoteMaxPayout(effectiveMargin);
         _consumeOpenBudget(maxPay);
 
-        if (isCross) {
-            if (openFee > 0) vault.payFeeFromCollateral(trader, openFee);
-            vault.increaseUsedInitial(trader, effectiveMargin);
-        } else {
-            if (openFee > 0) vault.collectFeeFromAvailable(trader, openFee);
-            vault.lockMargin(trader, effectiveMargin);
-        }
+        if (isCross) revert PerpError_Invalid();
+        if (openFee > 0) vault.collectFeeFromAvailable(trader, openFee);
+        vault.lockMargin(trader, effectiveMargin);
         _emitFee(trader, pair, openFee);
 
         // notional = effectiveMargin * leverage. Tracked exactly, not via size * price.
@@ -128,7 +129,7 @@ contract PerpTradeModule is PerpEngineStore {
         positionQuote[trader][pair][isLong] = quote;
         positionMaxPayout[trader][pair][isLong] = maxPay;
         reservedPayout += maxPay;
-        _addBook(pair, addedSize, quote, isLong);
+        _addBook(pair, addedSize, quote, effectiveMargin, maxPay, isLong);
 
         posStorage.setPosition(
             trader,
@@ -141,7 +142,7 @@ contract PerpTradeModule is PerpEngineStore {
             isCross
         );
         _rememberDelegate(trader, pair, isLong);
-        _increaseOI(pair, notional, isLong);
+        _increaseOI(pair, notional, isLong, notional);
 
         emit PositionOpened(
             trader,
@@ -177,13 +178,9 @@ contract PerpTradeModule is PerpEngineStore {
         uint256 maxPay = _quoteMaxPayout(effectiveMargin);
         _consumeOpenBudget(maxPay);
 
-        if (isCross) {
-            if (openFee > 0) vault.payFeeFromCollateral(trader, openFee);
-            vault.increaseUsedInitial(trader, effectiveMargin);
-        } else {
-            if (openFee > 0) vault.collectFeeFromAvailable(trader, openFee);
-            vault.lockMargin(trader, effectiveMargin);
-        }
+        if (isCross) revert PerpError_Invalid();
+        if (openFee > 0) vault.collectFeeFromAvailable(trader, openFee);
+        vault.lockMargin(trader, effectiveMargin);
         _emitFee(trader, pair, openFee);
 
         int256 newMarginSigned = int256(oldMargin) + int256(effectiveMargin);
@@ -198,7 +195,7 @@ contract PerpTradeModule is PerpEngineStore {
         positionQuote[trader][pair][isLong] += quoteAdd;
         positionMaxPayout[trader][pair][isLong] += maxPay;
         reservedPayout += maxPay;
-        _addBook(pair, addedSize, quoteAdd, isLong);
+        _addBook(pair, addedSize, quoteAdd, effectiveMargin, maxPay, isLong);
 
         uint256 newSize = oldSize + addedSize;
 
@@ -225,7 +222,7 @@ contract PerpTradeModule is PerpEngineStore {
         );
 
         _rememberDelegate(trader, pair, isLong);
-        _increaseOI(pair, notionalAdd, isLong);
+        _increaseOI(pair, notionalAdd, isLong, positionNotional[trader][pair][isLong]);
 
         emit PositionUpdated(
             trader,
@@ -250,19 +247,20 @@ contract PerpTradeModule is PerpEngineStore {
         uint256 timestamp,
         bool isCross
     ) internal {
+        if (isCross) revert PerpError_Invalid();
         int256 tradePnl = _calcTradePnl(oldSize, oldEntry, price, oldIsLong);
-        int256 combinedPnl = tradePnl;
+        int256 combinedPnl = _haircut(pair, tradePnl, oldMargin);
 
         uint256 exitNotional = Math.mulDiv(oldSize, price, 1e6);
         uint256 closeFee = _closeFee(exitNotional);
         uint256 maxPay = positionMaxPayout[trader][pair][oldIsLong];
-        uint256 tracked = _releaseFull(trader, pair, oldIsLong, oldSize);
+        uint256 tracked = _releaseFull(trader, pair, oldIsLong, oldSize, oldMargin);
 
-        vault.settleClose(trader, isCross ? 0 : oldMargin, combinedPnl, closeFee, maxPay);
-        if (isCross) vault.decreaseUsedInitial(trader, oldMargin);
+        vault.settleClose(trader, oldMargin, combinedPnl, closeFee, maxPay);
         _emitFee(trader, pair, closeFee);
 
         posStorage.clearPosition(trader, pair, oldIsLong);
+        delete riskLevels[trader][pair][oldIsLong];
         _decreaseOI(pair, tracked, oldIsLong);
         _releaseDelegate(trader, pair, oldIsLong, 1, 1, true);
         _noteCopyClose(trader, pair, oldIsLong, oldMargin, combinedPnl, true);
@@ -293,15 +291,15 @@ contract PerpTradeModule is PerpEngineStore {
     ) internal {
         uint256 closedMargin = Math.mulDiv(oldMargin, closeSize, oldSize);
 
+        if (isCross) revert PerpError_Invalid();
         int256 tradePnl = _calcTradePnl(closeSize, oldEntry, price, oldIsLong);
-        int256 combinedPartial = tradePnl;
+        int256 combinedPartial = _haircut(pair, tradePnl, closedMargin);
 
         uint256 exitNotional = Math.mulDiv(closeSize, price, 1e6);
         uint256 closeFee = _closeFee(exitNotional);
-        (uint256 tracked, uint256 maxPay) = _releasePartial(trader, pair, oldIsLong, closeSize, oldSize);
+        (uint256 tracked, uint256 maxPay) = _releasePartial(trader, pair, oldIsLong, closeSize, oldSize, closedMargin);
 
-        vault.settleClose(trader, isCross ? 0 : closedMargin, combinedPartial, closeFee, maxPay);
-        if (isCross) vault.decreaseUsedInitial(trader, closedMargin);
+        vault.settleClose(trader, closedMargin, combinedPartial, closeFee, maxPay);
         _emitFee(trader, pair, closeFee);
 
         uint256 remainingSize = oldSize - closeSize;
@@ -361,19 +359,13 @@ contract PerpTradeModule is PerpEngineStore {
             bool isCross
         ) = posStorage.getPosition(trader, pair, isLongPosition);
         if (!active) revert PerpError_NoPosition();
+        if (isCross) revert PerpError_Invalid();
         uint256 closePrice = _verifiedMark(pair, 0);
         uint256 timestamp = block.timestamp;
         if (closePrice == 0) revert PerpError_PriceUnavailable();
         int256 tradePnl = _calcTradePnl(size, entryPrice, closePrice, isLong);
-        int256 combined = tradePnl;
-        (uint256 currentAvailableMargin, uint256 usedInitial) = vault.getAccountState(trader);
-        currentAvailableMargin = isCross ? currentAvailableMargin : 0;
-        int256 equity;
-        if (isCross) {
-            equity = int256(margin) + int256(currentAvailableMargin) + combined - int256(usedInitial);
-        } else {
-            equity = int256(margin) + combined;
-        }
+        int256 combined = _haircut(pair, tradePnl, margin);
+        int256 equity = int256(margin) + combined;
         uint256 threshold = (margin * liquidationThresholdBps) / 10000;
         if (equity > int256(threshold)) revert PerpError_LiquidationConditionNotMet();
 
@@ -383,7 +375,7 @@ contract PerpTradeModule is PerpEngineStore {
         uint256 exitNotional = Math.mulDiv(size, closePrice, 1e6);
         uint256 closeFee = _closeFee(exitNotional);
         uint256 penalty = (exitNotional * liqPenaltyBps) / 10_000;
-        uint256 tracked = _releaseFull(trader, pair, isLongPosition, size);
+        uint256 tracked = _releaseFull(trader, pair, isLongPosition, size, margin);
         if (equity >= 0) {
             uint256 eq = uint256(equity);
             uint256 totalFee = closeFee + penalty;
@@ -404,9 +396,11 @@ contract PerpTradeModule is PerpEngineStore {
             _emitFee(trader, pair, 0);
             if (margin > 0) vault.deductLocked(trader, margin, 0, 0);
         }
-        if (isCross) vault.decreaseUsedInitial(trader, margin);
         posStorage.clearPosition(trader, pair, isLongPosition);
+        delete riskLevels[trader][pair][isLongPosition];
         _decreaseOI(pair, tracked, isLongPosition);
+        _releaseDelegate(trader, pair, isLongPosition, 1, 1, true);
+        _noteCopyClose(trader, pair, isLongPosition, margin, combined, true);
         emit PositionLiquidated(
             trader,
             pair,
@@ -418,7 +412,7 @@ contract PerpTradeModule is PerpEngineStore {
         );
     }
 
-    function _increaseOI(bytes32 pair, uint256 notional, bool isLong) internal {
+    function _increaseOI(bytes32 pair, uint256 notional, bool isLong, uint256 positionTotal) internal {
         if (isLong) {
             totalLongOI[pair] += notional;
         } else {
@@ -426,7 +420,8 @@ contract PerpTradeModule is PerpEngineStore {
         }
         uint256 next = totalExposure + notional;
         if (exposureCeiling != 0 && next > exposureCeiling) revert PerpError_ExposureCeiling();
-        if (maxPositionNotional != 0 && notional > maxPositionNotional) revert PerpError_PositionCap();
+        // Cap the position, not the single fill. Chunked increases were bypassing the limit.
+        if (maxPositionNotional != 0 && positionTotal > maxPositionNotional) revert PerpError_PositionCap();
         uint256 side = isLong ? totalLongOI[pair] : totalShortOI[pair];
         uint256 sideCap = isLong ? pairLongCap[pair] : pairShortCap[pair];
         if (sideCap != 0 && side > sideCap) revert PerpError_OiCap();
@@ -508,7 +503,10 @@ contract PerpTradeModule is PerpEngineStore {
     ) external onlyDelegatecall {
         if (opensPaused) revert PerpError_OpensPaused();
         if (marketPaused[pair]) revert PerpError_MarketPaused();
-        if (consent.follower == address(0) || consent.maxTotalLoss == 0 || consent.issuedAt == 0 || block.timestamp > consent.expiry || consent.issuedAt > block.timestamp + 60) revert PerpError_Consent();
+        if (
+            consent.follower == address(0) || consent.maxTotalLoss == 0 || consent.issuedAt == 0
+                || block.timestamp > consent.expiry || consent.issuedAt > block.timestamp + maxFutureSkew
+        ) revert PerpError_Consent();
         if (copyRevoked[consent.follower][consent.nonce]) revert PerpError_Consent();
         if (keccak256(bytes(consent.mode)) != keccak256("real")) revert PerpError_Consent();
         bytes32 id = _copyHash(consent);
@@ -521,19 +519,55 @@ contract PerpTradeModule is PerpEngineStore {
         }
         if (!allowed) revert PerpError_Consent();
         if (margin == 0 || margin > consent.maxMarginPerTrade) revert PerpError_Consent();
-        if (keccak256(bytes(consent.sizingType)) == keccak256("fixed") && margin > consent.fixedMargin) revert PerpError_Consent();
-        if (keccak256(bytes(consent.leverageMode)) == keccak256("cap") && leverage > consent.leverageCap) revert PerpError_Consent();
-        CopyUse storage use = copyUse[id];
-        if (use.maxLoss == 0) use.maxLoss = consent.maxTotalLoss;
-        if (use.losses >= use.maxLoss || use.marginUsed + margin > consent.maxExposure || use.opens >= consent.maxOpenCopies) {
+        bytes32 sizing = keccak256(bytes(consent.sizingType));
+        if (sizing == keccak256("fixed")) {
+            if (consent.fixedMargin == 0 || margin > consent.fixedMargin) revert PerpError_Consent();
+        } else if (sizing == keccak256("ratio")) {
+            if (consent.ratioBps == 0 || consent.ratioBps > 10_000) revert PerpError_Consent();
+        } else {
             revert PerpError_Consent();
         }
-        use.marginUsed += margin;
+        bytes32 levMode = keccak256(bytes(consent.leverageMode));
+        if (levMode == keccak256("cap")) {
+            if (consent.leverageCap == 0 || leverage > consent.leverageCap) revert PerpError_Consent();
+        } else if (levMode == keccak256("follow")) {
+            if (consent.leverageCap != 0 && leverage > consent.leverageCap) revert PerpError_Consent();
+        } else {
+            revert PerpError_Consent();
+        }
+        CopyUse storage use = copyUse[id];
+        if (use.maxLoss == 0) use.maxLoss = consent.maxTotalLoss;
+        // Count the margin that will be locked. Closes release the post-fee position margin,
+        // so counting the pre-fee amount left the open fee stuck in `marginUsed` forever.
+        (uint256 openFee,,) = feeManager.getOpenFee(margin);
+        if (openFee >= margin) revert PerpError_InsufficientMargin();
+        uint256 counted = margin - openFee;
+        if (use.losses >= use.maxLoss || use.marginUsed + counted > consent.maxExposure || use.opens >= consent.maxOpenCopies) {
+            revert PerpError_Consent();
+        }
+        (
+            uint256 oldSize,
+            uint256 oldEntry,
+            uint256 oldMargin,
+            ,
+            ,
+            bool active,
+        ) = posStorage.getPosition(consent.follower, pair, isLong);
+        bytes32 existingCopy = positionCopy[consent.follower][pair][isLong];
+        if (active && existingCopy != bytes32(0) && existingCopy != id) revert PerpError_Invalid();
+        use.marginUsed += counted;
         use.opens += 1;
-        positionCopy[consent.follower][pair][isLong] = id;
+        if (existingCopy == bytes32(0)) positionCopy[consent.follower][pair][isLong] = id;
         uint256 mid = _verifiedMark(pair, consent.issuedAt);
         uint256 tradePrice = _fill(mid, isLong, false);
-        _openPosition(consent.follower, pair, margin, leverage, isLong, tradePrice, block.timestamp, false);
+        if (!active) {
+            delete riskLevels[consent.follower][pair][isLong];
+            _openPosition(consent.follower, pair, margin, leverage, isLong, tradePrice, block.timestamp, false);
+        } else {
+            _increasePosition(
+                consent.follower, pair, oldSize, oldEntry, oldMargin, leverage, isLong, margin, tradePrice, block.timestamp, false
+            );
+        }
     }
 
     function _closeSigned(Trade memory order, uint256 mark) internal {
@@ -580,6 +614,9 @@ contract PerpTradeModule is PerpEngineStore {
 
     function _rememberDelegate(address trader, bytes32 pair, bool isLong) internal {
         if (_pendingDelegate == address(0) || _pendingNotional == 0) return;
+        address current = positionDelegate[trader][pair][isLong];
+        // A second bot must not take over the reservation. The first bot's budget would never be released.
+        if (current != address(0) && current != _pendingDelegate) revert PerpError_Invalid();
         positionDelegate[trader][pair][isLong] = _pendingDelegate;
         delegateReserved[trader][pair][isLong] += _pendingNotional;
     }
@@ -606,6 +643,10 @@ contract PerpTradeModule is PerpEngineStore {
 
     function _requireLeverage(bytes32 pair, uint256 leverage) internal view {
         if (leverage == 0 || leverage > _pairCap(pair)) revert PerpError_InvalidLeverage();
+        // Distance to liquidation, in bps, is (10_000 - threshold) / leverage.
+        // A single breaker step must not be wider than that, or the gap is socialized.
+        uint256 room = 10_000 - liquidationThresholdBps;
+        if (_jumpBps(pair) * leverage > room) revert PerpError_InvalidLeverage();
     }
 
     function _fill(uint256 mid, bool isLong, bool isClose) internal view returns (uint256 fill) {
@@ -661,41 +702,79 @@ contract PerpTradeModule is PerpEngineStore {
         return pct < maxDailyOpenAbsolute ? pct : maxDailyOpenAbsolute;
     }
 
-    function _addBook(bytes32 pair, uint256 size, uint256 quote, bool isLong) internal {
+    function _haircut(bytes32 pair, int256 pnl, uint256 margin) internal returns (int256) {
+        if (pnl > 0) {
+            uint256 d = book[pair].deficit;
+            if (d == 0) return pnl;
+            uint256 cut = uint256(pnl) > d ? d : uint256(pnl);
+            book[pair].deficit = d - cut;
+            return int256(uint256(pnl) - cut);
+        }
+        if (pnl < 0) {
+            uint256 loss = uint256(-pnl);
+            if (loss > margin) book[pair].deficit += loss - margin;
+        }
+        return pnl;
+    }
+
+    function _addBook(bytes32 pair, uint256 size, uint256 quote, uint256 margin, uint256 cap, bool isLong) internal {
         Book storage b = book[pair];
         if (isLong) {
             b.longSize += size;
             b.longQuote += quote;
+            b.longMargin += margin;
+            b.longCap += cap;
         } else {
             b.shortSize += size;
             b.shortQuote += quote;
+            b.shortMargin += margin;
+            b.shortCap += cap;
         }
     }
 
-    function _subBook(bytes32 pair, uint256 size, uint256 quote, bool isLong) internal {
+    function _subBook(bytes32 pair, uint256 size, uint256 quote, uint256 margin, uint256 cap, bool isLong) internal {
         Book storage b = book[pair];
         if (isLong) {
             if (size > b.longSize || quote > b.longQuote) {
                 emit InterestDust(pair, size);
                 b.longSize = 0;
                 b.longQuote = 0;
+                b.longMargin = 0;
+                b.longCap = 0;
             } else {
                 b.longSize -= size;
                 b.longQuote -= quote;
-                if (b.longSize == 0) b.longQuote = 0;
+                b.longMargin = margin >= b.longMargin ? 0 : b.longMargin - margin;
+                b.longCap = cap >= b.longCap ? 0 : b.longCap - cap;
+                if (b.longSize == 0) {
+                    b.longQuote = 0;
+                    b.longMargin = 0;
+                    b.longCap = 0;
+                }
             }
         } else if (size > b.shortSize || quote > b.shortQuote) {
             emit InterestDust(pair, size);
             b.shortSize = 0;
             b.shortQuote = 0;
+            b.shortMargin = 0;
+            b.shortCap = 0;
         } else {
             b.shortSize -= size;
             b.shortQuote -= quote;
-            if (b.shortSize == 0) b.shortQuote = 0;
+            b.shortMargin = margin >= b.shortMargin ? 0 : b.shortMargin - margin;
+            b.shortCap = cap >= b.shortCap ? 0 : b.shortCap - cap;
+            if (b.shortSize == 0) {
+                b.shortQuote = 0;
+                b.shortMargin = 0;
+                b.shortCap = 0;
+            }
         }
     }
 
-    function _releaseFull(address trader, bytes32 pair, bool isLong, uint256 size) internal returns (uint256 notionalReleased) {
+    function _releaseFull(address trader, bytes32 pair, bool isLong, uint256 size, uint256 margin)
+        internal
+        returns (uint256 notionalReleased)
+    {
         notionalReleased = positionNotional[trader][pair][isLong];
         uint256 quote = positionQuote[trader][pair][isLong];
         uint256 payout = positionMaxPayout[trader][pair][isLong];
@@ -703,13 +782,17 @@ contract PerpTradeModule is PerpEngineStore {
         positionQuote[trader][pair][isLong] = 0;
         positionMaxPayout[trader][pair][isLong] = 0;
         reservedPayout = payout > reservedPayout ? 0 : reservedPayout - payout;
-        _subBook(pair, size, quote, isLong);
+        _subBook(pair, size, quote, margin, payout, isLong);
     }
 
-    function _releasePartial(address trader, bytes32 pair, bool isLong, uint256 closeSize, uint256 oldSize)
-        internal
-        returns (uint256 notionalReleased, uint256 payoutReleased)
-    {
+    function _releasePartial(
+        address trader,
+        bytes32 pair,
+        bool isLong,
+        uint256 closeSize,
+        uint256 oldSize,
+        uint256 closedMargin
+    ) internal returns (uint256 notionalReleased, uint256 payoutReleased) {
         uint256 n = positionNotional[trader][pair][isLong];
         uint256 q = positionQuote[trader][pair][isLong];
         uint256 p = positionMaxPayout[trader][pair][isLong];
@@ -721,7 +804,7 @@ contract PerpTradeModule is PerpEngineStore {
         positionQuote[trader][pair][isLong] = q - quoteReleased;
         positionMaxPayout[trader][pair][isLong] = p - payoutReleased;
         reservedPayout = payoutReleased > reservedPayout ? 0 : reservedPayout - payoutReleased;
-        _subBook(pair, closeSize, quoteReleased, isLong);
+        _subBook(pair, closeSize, quoteReleased, closedMargin, payoutReleased, isLong);
     }
 
 }
